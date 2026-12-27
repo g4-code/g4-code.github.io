@@ -1,3 +1,4 @@
+import { Fragment, useState, type KeyboardEvent } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar.tsx'
 import {
   Table,
@@ -18,7 +19,136 @@ import {
 import { cn } from '@/lib/utils.ts'
 import type { Player } from '@/types/player.ts'
 
+const CHART_HEIGHT = 264
+const CHART_MARGIN = { top: 22, right: 24, bottom: 66, left: 48 }
+const DATE_FORMATTER = new Intl.DateTimeFormat('es', {
+  day: '2-digit',
+  month: 'short',
+  year: '2-digit',
+  timeZone: 'UTC',
+})
+
+function formatSessionDate(date: string): string {
+  const parsedDate = new Date(`${date}T00:00:00Z`)
+  return Number.isNaN(parsedDate.getTime())
+    ? date
+    : DATE_FORMATTER.format(parsedDate)
+}
+
+function PlayerProgressChart({ player }: { player: Player }) {
+  const sessions = player.stats
+    .filter((stat) => stat.date !== 'legacy' && !stat.pending)
+    .sort((a, b) => a.date.localeCompare(b.date))
+
+  if (sessions.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-zinc-400">
+        Aún no hay sesiones registradas para este jugador.
+      </p>
+    )
+  }
+
+  const width = Math.max(600, sessions.length * 112 + 96)
+  const plotWidth = width - CHART_MARGIN.left - CHART_MARGIN.right
+  const plotHeight = CHART_HEIGHT - CHART_MARGIN.top - CHART_MARGIN.bottom
+  const points = sessions.map((session, index) => ({
+    x:
+      sessions.length === 1
+        ? CHART_MARGIN.left + plotWidth / 2
+        : CHART_MARGIN.left + (index / (sessions.length - 1)) * plotWidth,
+    y:
+      CHART_MARGIN.top +
+      plotHeight -
+      (Math.min(Math.max(session.makes, 0), 50) / 50) * plotHeight,
+    makes: session.makes,
+    date: session.date,
+  }))
+
+  return (
+    <div className="overflow-x-auto">
+      <svg
+        aria-label={`Anotaciones de ${player.name} por fecha de sesión`}
+        className="max-w-none"
+        height={CHART_HEIGHT}
+        role="img"
+        viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
+        width={width}
+      >
+        <title>Evolución de tiros de {player.name}</title>
+        {[0, 10, 20, 30, 40, 50].map((value) => {
+          const y =
+            CHART_MARGIN.top + plotHeight - (value / 50) * plotHeight
+          return (
+            <g key={value}>
+              <line
+                stroke="#3f3f46"
+                strokeDasharray={value === 0 ? undefined : '4 5'}
+                x1={CHART_MARGIN.left}
+                x2={width - CHART_MARGIN.right}
+                y1={y}
+                y2={y}
+              />
+              <text
+                fill="#a1a1aa"
+                fontSize="11"
+                textAnchor="end"
+                x={CHART_MARGIN.left - 10}
+                y={y}
+                dominantBaseline="middle"
+              >
+                {value}
+              </text>
+            </g>
+          )
+        })}
+        <polyline
+          fill="none"
+          points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+          stroke="#40e0d0"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="3"
+        />
+        {points.map(({ x, y, makes, date }) => (
+          <g key={date}>
+            <circle cx={x} cy={y} fill="#40e0d0" r="5" />
+            <text
+              fill="#f4f4f5"
+              fontSize="12"
+              fontWeight="600"
+              textAnchor="middle"
+              x={x}
+              y={y - 11}
+            >
+              {makes}
+            </text>
+            <text
+              fill="#a1a1aa"
+              fontSize="11"
+              textAnchor="middle"
+              x={x}
+              y={CHART_HEIGHT - CHART_MARGIN.bottom + 24}
+            >
+              {formatSessionDate(date)}
+            </text>
+          </g>
+        ))}
+        <text
+          fill="#a1a1aa"
+          fontSize="11"
+          textAnchor="middle"
+          x={width / 2}
+          y={CHART_HEIGHT - 8}
+        >
+          Fecha de sesión
+        </text>
+      </svg>
+    </div>
+  )
+}
+
 export function PlayersTable({ players }: { players: Player[] }) {
+  const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null)
   const sessionDates = [
     ...new Set(
       players.flatMap((player) =>
@@ -68,39 +198,84 @@ export function PlayersTable({ players }: { players: Player[] }) {
                 const { attempts, makes } = sessionTotals
                 const accuracy = attempts > 0 ? (makes / attempts) * 100 : 0
                 const highlight = accuracy >= ACCURACY_ACCENT_THRESHOLD
+                const isExpanded = expandedPlayerId === player.id
+                const toggleExpanded = () =>
+                  setExpandedPlayerId((current) =>
+                    current === player.id ? null : player.id,
+                  )
+                const handleRowKeyDown = (
+                  event: KeyboardEvent<HTMLTableRowElement>,
+                ) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    toggleExpanded()
+                  }
+                }
                 return (
-                  <TableRow
-                    key={player.id}
-                    className="transition-[background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none hover:bg-zinc-800/50 hover:shadow-[inset_3px_0_0_0_#40e0d0]"
-                  >
-                    <TableCell>
-                      <Avatar>
-                        {player.avatarUrl ? (
-                          <AvatarImage src={player.avatarUrl} alt="" />
-                        ) : null}
-                        <AvatarFallback>{nicknameInitials(player.nickname)}</AvatarFallback>
-                      </Avatar>
-                    </TableCell>
-                    <TableCell className="font-medium text-zinc-50">{player.name}</TableCell>
-                    <TableCell className="tabular-nums text-zinc-50">{player.age}</TableCell>
-                    <TableCell className="text-right tabular-nums text-zinc-50">
-                      {attempts}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-zinc-50">
-                      {makes}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-orange-400">
-                      {pendingShootsForPlayer(player.stats, sessionDates)}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        'text-right tabular-nums',
-                        highlight ? 'text-[#40e0d0]' : 'text-zinc-50',
-                      )}
+                  <Fragment key={player.id}>
+                    <TableRow
+                      aria-controls={`player-progress-${player.id}`}
+                      aria-expanded={isExpanded}
+                      aria-label={`Ver evolución de ${player.name}`}
+                      className="cursor-pointer transition-[background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none hover:bg-zinc-800/50 hover:shadow-[inset_3px_0_0_0_#40e0d0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#40e0d0] focus-visible:outline-offset-[-2px]"
+                      onClick={toggleExpanded}
+                      onKeyDown={handleRowKeyDown}
+                      tabIndex={0}
                     >
-                      {accuracy.toFixed(1)}%
-                    </TableCell>
-                  </TableRow>
+                      <TableCell>
+                        <Avatar>
+                          {player.avatarUrl ? (
+                            <AvatarImage src={player.avatarUrl} alt="" />
+                          ) : null}
+                          <AvatarFallback>{nicknameInitials(player.nickname)}</AvatarFallback>
+                        </Avatar>
+                      </TableCell>
+                      <TableCell className="font-medium text-zinc-50">{player.name}</TableCell>
+                      <TableCell className="tabular-nums text-zinc-50">{player.age}</TableCell>
+                      <TableCell className="text-right tabular-nums text-zinc-50">
+                        {attempts}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-zinc-50">
+                        {makes}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-orange-400">
+                        {pendingShootsForPlayer(player.stats, sessionDates)}
+                      </TableCell>
+                      <TableCell
+                        className={cn(
+                          'text-right tabular-nums',
+                          highlight ? 'text-[#40e0d0]' : 'text-zinc-50',
+                        )}
+                      >
+                        {accuracy.toFixed(1)}%
+                      </TableCell>
+                    </TableRow>
+                    {isExpanded ? (
+                      <TableRow className="bg-zinc-950/70 hover:bg-zinc-950/70">
+                        <TableCell
+                          className="p-0"
+                          colSpan={7}
+                          id={`player-progress-${player.id}`}
+                        >
+                          <section className="space-y-4 px-6 py-5">
+                            <div className="flex items-center justify-between gap-4">
+                              <h3 className="font-medium text-zinc-50">
+                                Evolución de tiros · {player.name}
+                              </h3>
+                              <button
+                                className="shrink-0 rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 transition-colors hover:border-[#40e0d0] hover:text-[#40e0d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#40e0d0]"
+                                onClick={() => setExpandedPlayerId(null)}
+                                type="button"
+                              >
+                                Ocultar progreso
+                              </button>
+                            </div>
+                            <PlayerProgressChart player={player} />
+                          </section>
+                        </TableCell>
+                      </TableRow>
+                    ) : null}
+                  </Fragment>
                 )
               })}
             </TableBody>
