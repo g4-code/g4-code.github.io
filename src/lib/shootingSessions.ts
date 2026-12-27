@@ -1,3 +1,5 @@
+import type { ShootingStat } from '@/types/player.ts'
+
 export const SHOOTING_SESSIONS_KEY = 'ligabb_shooting_sessions'
 
 export type AttemptCount = 25 | 50 | 100
@@ -51,24 +53,19 @@ export function saveShootingSession(session: ShootingSession): void {
 }
 
 export function pendingShootsForPlayer(
-  playerId: string,
-  sessions: ShootingSession[],
+  stats: ShootingStat[],
 ): number {
-  return (
-    sessions.filter((session) => session.results[playerId]?.pending).length * 50
-  )
+  return stats.filter((stat) => stat.pending).length * 50
 }
 
 export function sessionTotalsForPlayer(
-  playerId: string,
-  sessions: ShootingSession[],
+  stats: ShootingStat[],
 ): { attempts: number; makes: number } {
-  return sessions.reduce(
+  return stats.reduce(
     (totals, session) => {
-      const result = session.results[playerId]
-      if (result && !result.pending) {
+      if (!session.pending) {
         totals.attempts += session.attempts
-        totals.makes += result.makes
+        totals.makes += session.makes
       }
       return totals
     },

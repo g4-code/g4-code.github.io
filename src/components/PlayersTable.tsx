@@ -14,22 +14,14 @@ import {
 import {
   pendingShootsForPlayer,
   sessionTotalsForPlayer,
-  type ShootingSession,
 } from '@/lib/shootingSessions.ts'
 import { cn } from '@/lib/utils.ts'
 import type { Player } from '@/types/player.ts'
 
-export function PlayersTable({
-  players,
-  sessions,
-}: {
-  players: Player[]
-  sessions: ShootingSession[]
-}) {
+export function PlayersTable({ players }: { players: Player[] }) {
   const accuracyForPlayer = (player: Player) => {
-    const totals = sessionTotalsForPlayer(player.id, sessions)
-    const attempts = player.stats.attempts + totals.attempts
-    return attempts > 0 ? ((player.stats.makes + totals.makes) / attempts) * 100 : 0
+    const totals = sessionTotalsForPlayer(player.stats)
+    return totals.attempts > 0 ? (totals.makes / totals.attempts) * 100 : 0
   }
   const rankedPlayers = [...players].sort((a, b) => {
     const accuracyDiff = accuracyForPlayer(b) - accuracyForPlayer(a)
@@ -64,9 +56,8 @@ export function PlayersTable({
             </TableHeader>
             <TableBody>
               {rankedPlayers.map((player) => {
-                const sessionTotals = sessionTotalsForPlayer(player.id, sessions)
-                const attempts = player.stats.attempts + sessionTotals.attempts
-                const makes = player.stats.makes + sessionTotals.makes
+                const sessionTotals = sessionTotalsForPlayer(player.stats)
+                const { attempts, makes } = sessionTotals
                 const accuracy = attempts > 0 ? (makes / attempts) * 100 : 0
                 const highlight = accuracy >= ACCURACY_ACCENT_THRESHOLD
                 return (
@@ -89,7 +80,7 @@ export function PlayersTable({
                       {makes}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-orange-400">
-                      {pendingShootsForPlayer(player.id, sessions)}
+                      {pendingShootsForPlayer(player.stats)}
                     </TableCell>
                     <TableCell
                       className={cn(
