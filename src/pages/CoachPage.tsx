@@ -43,29 +43,54 @@ function defaultDate(): string {
   return availableDates.at(-1) ?? DATES[0] ?? '2026-12-05'
 }
 
-function initialValues(session: ShootingSession | undefined, playerIds: string[]) {
+function initialValues(
+  session: ShootingSession | undefined,
+  players: ReturnType<typeof loadPlayers>,
+  date: string,
+) {
   const scores: Record<string, string> = {}
   const pending: Record<string, boolean> = {}
 
-  for (const playerId of playerIds) {
-    const result = session?.results[playerId]
-    scores[playerId] = result ? String(result.makes) : ''
-    pending[playerId] = result?.pending ?? false
+  for (const player of players) {
+    const result = session?.results[player.id]
+    const stat = player.stats.find((item) => item.date === date)
+    scores[player.id] = result
+      ? String(result.makes)
+      : stat
+        ? String(stat.makes)
+        : ''
+    pending[player.id] = result?.pending ?? stat?.pending ?? false
   }
 
   return { scores, pending }
+}
+
+function attemptsForDate(
+  session: ShootingSession | undefined,
+  players: ReturnType<typeof loadPlayers>,
+  date: string,
+): AttemptCount {
+  const attemptCount =
+    session?.attempts ?? players.find((player) =>
+      player.stats.some((stat) => stat.date === date),
+    )?.stats.find((stat) => stat.date === date)?.attempts
+  return ATTEMPT_COUNTS.includes(attemptCount as AttemptCount)
+    ? (attemptCount as AttemptCount)
+    : 50
 }
 
 function CoachForm() {
   const [players, setPlayers] = useState(() => loadPlayers())
   const [sessions, setSessions] = useState(() => loadShootingSessions())
   const [date, setDate] = useState(defaultDate)
-  const [attempts, setAttempts] = useState<AttemptCount>(50)
+  const [attempts, setAttempts] = useState<AttemptCount>(() =>
+    attemptsForDate(undefined, loadPlayers(), defaultDate()),
+  )
   const [scores, setScores] = useState<Record<string, string>>(() =>
-    initialValues(undefined, loadPlayers().map((player) => player.id)).scores,
+    initialValues(undefined, loadPlayers(), defaultDate()).scores,
   )
   const [pending, setPending] = useState<Record<string, boolean>>(() =>
-    initialValues(undefined, loadPlayers().map((player) => player.id)).pending,
+    initialValues(undefined, loadPlayers(), defaultDate()).pending,
   )
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -73,9 +98,9 @@ function CoachForm() {
   function onDateChange(event: ChangeEvent<HTMLSelectElement>) {
     const nextDate = event.target.value
     const existing = sessions.find((session) => session.date === nextDate)
-    const values = initialValues(existing, players.map((player) => player.id))
+    const values = initialValues(existing, players, nextDate)
     setDate(nextDate)
-    setAttempts(existing?.attempts ?? 50)
+    setAttempts(attemptsForDate(existing, players, nextDate))
     setScores(values.scores)
     setPending(values.pending)
     setError(null)
@@ -110,6 +135,7 @@ function CoachForm() {
     try {
       saveShootingSession({ date, attempts, results })
       setSessions(loadShootingSessions())
+      setPlayers(loadPlayers())
       setSaved(true)
     } catch {
       setError('No se pudo guardar la sesión en este navegador.')
@@ -122,7 +148,8 @@ function CoachForm() {
       const remainingPlayers = loadPlayers()
       const values = initialValues(
         sessions.find((session) => session.date === date),
-        remainingPlayers.map((player) => player.id),
+        remainingPlayers,
+        date,
       )
       setPlayers(remainingPlayers)
       setScores(values.scores)

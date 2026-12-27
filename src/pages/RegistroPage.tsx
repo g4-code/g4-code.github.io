@@ -94,7 +94,7 @@ function RegistroForm() {
       nickname: nickname.trim(),
       age: Number(age),
       avatarUrl: null,
-      stats: { attempts: 0, makes: 0 },
+      stats: [],
     }
 
     try {
