@@ -3,6 +3,7 @@ export type Player = {
   name: string
   nickname: string
   age: number
+  type: 'admin' | 'player'
   /** Optional URL in JSON for seed players. Uploaded photos live in localStorage. */
   avatarUrl: string | null
   stats: {
