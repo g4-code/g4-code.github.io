@@ -41,6 +41,7 @@ function isPlayer(value: unknown): value is Player {
     typeof record.name === 'string' &&
     typeof record.nickname === 'string' &&
     typeof record.age === 'number' &&
+    (record.type === undefined || record.type === 'admin' || record.type === 'player') &&
     (record.avatarUrl === null || typeof record.avatarUrl === 'string') &&
     typeof statsRecord.attempts === 'number' &&
     typeof statsRecord.makes === 'number'
@@ -53,7 +54,10 @@ export function loadExtraPlayers(): Player[] {
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(isPlayer)
+    return parsed.filter(isPlayer).map((player) => ({
+      ...player,
+      type: player.type ?? 'player',
+    }))
   } catch {
     return []
   }
