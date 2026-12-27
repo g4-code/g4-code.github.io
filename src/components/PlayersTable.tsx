@@ -19,6 +19,15 @@ import { cn } from '@/lib/utils.ts'
 import type { Player } from '@/types/player.ts'
 
 export function PlayersTable({ players }: { players: Player[] }) {
+  const sessionDates = [
+    ...new Set(
+      players.flatMap((player) =>
+        player.stats
+          .map((stat) => stat.date)
+          .filter((date) => date !== 'legacy'),
+      ),
+    ),
+  ]
   const accuracyForPlayer = (player: Player) => {
     const totals = sessionTotalsForPlayer(player.stats)
     return totals.attempts > 0 ? (totals.makes / totals.attempts) * 100 : 0
@@ -80,7 +89,7 @@ export function PlayersTable({ players }: { players: Player[] }) {
                       {makes}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-orange-400">
-                      {pendingShootsForPlayer(player.stats)}
+                      {pendingShootsForPlayer(player.stats, sessionDates)}
                     </TableCell>
                     <TableCell
                       className={cn(

@@ -54,8 +54,16 @@ export function saveShootingSession(session: ShootingSession): void {
 
 export function pendingShootsForPlayer(
   stats: ShootingStat[],
+  sessionDates: string[],
 ): number {
-  return stats.filter((stat) => stat.pending).length * 50
+  const statsByDate = new Map(
+    stats.filter((stat) => stat.date !== 'legacy').map((stat) => [stat.date, stat]),
+  )
+  const pendingSessions = sessionDates.filter((date) => {
+    const stat = statsByDate.get(date)
+    return !stat || stat.pending === true
+  }).length
+  return pendingSessions * 50
 }
 
 export function sessionTotalsForPlayer(
