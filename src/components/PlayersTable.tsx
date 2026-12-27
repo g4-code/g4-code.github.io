@@ -48,12 +48,11 @@ export function PlayersTable({ players }: { players: Player[] }) {
         {players.length === 0 ? (
           <p className="px-6 py-16 text-center text-sm text-zinc-400">Aún no hay jugadores.</p>
         ) : (
-          <Table className="min-w-[820px]">
+          <Table className="min-w-[740px]">
             <TableHeader>
               <TableRow className="border-b-2 border-[#40e0d0] hover:bg-transparent">
                 <TableHead>Avatar</TableHead>
                 <TableHead>Nombre</TableHead>
-                <TableHead>Apodo</TableHead>
                 <TableHead>Edad</TableHead>
                 <TableHead className="text-right">Intentos</TableHead>
                 <TableHead className="text-right">Anotados</TableHead>
@@ -70,7 +69,10 @@ export function PlayersTable({ players }: { players: Player[] }) {
                 const accuracy = attempts > 0 ? (makes / attempts) * 100 : 0
                 const highlight = accuracy >= ACCURACY_ACCENT_THRESHOLD
                 return (
-                  <TableRow key={player.id} className="hover:bg-zinc-800/40">
+                  <TableRow
+                    key={player.id}
+                    className="transition-[background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none hover:bg-zinc-800/50 hover:shadow-[inset_3px_0_0_0_#40e0d0]"
+                  >
                     <TableCell>
                       <Avatar>
                         {player.avatarUrl ? (
@@ -80,7 +82,6 @@ export function PlayersTable({ players }: { players: Player[] }) {
                       </Avatar>
                     </TableCell>
                     <TableCell className="font-medium text-zinc-50">{player.name}</TableCell>
-                    <TableCell className="text-zinc-400">{player.nickname}</TableCell>
                     <TableCell className="tabular-nums text-zinc-50">{player.age}</TableCell>
                     <TableCell className="text-right tabular-nums text-zinc-50">
                       {attempts}
