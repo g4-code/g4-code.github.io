@@ -156,6 +156,16 @@ function withShootingSessionStats(
   return { ...player, stats: [...statsByDate.values()] }
 }
 
+function playerIdentity(player: Player): string {
+  const normalize = (value: string) =>
+    value
+      .trim()
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+  return `${normalize(player.name)}|${normalize(player.nickname)}`
+}
+
 export function loadPlayers(): Player[] {
   const byId = new Map<string, Player>()
   const removedIds = new Set(loadRemovedPlayerIds())
@@ -168,8 +178,17 @@ export function loadPlayers(): Player[] {
   }
 
   const sessions = loadShootingSessions()
-  return [...byId.values()]
-    .map((player) => withStoredAvatar(withShootingSessionStats(player, sessions)))
+  const players = [...byId.values()].map((player) =>
+    withShootingSessionStats(player, sessions),
+  )
+  const identitiesWithStats = new Set(
+    players.filter((player) => player.stats.length > 0).map(playerIdentity),
+  )
+  return players
+    .filter(
+      (player) => player.stats.length > 0 || !identitiesWithStats.has(playerIdentity(player)),
+    )
+    .map(withStoredAvatar)
     .sort((a, b) => {
     const diff = accuracyPercent(b) - accuracyPercent(a)
     if (diff !== 0) return diff
