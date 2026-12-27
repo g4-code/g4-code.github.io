@@ -156,14 +156,16 @@ function withShootingSessionStats(
   return { ...player, stats: [...statsByDate.values()] }
 }
 
-function playerIdentity(player: Player): string {
-  const normalize = (value: string) =>
-    value
-      .trim()
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-  return `${normalize(player.name)}|${normalize(player.nickname)}`
+function normalizedName(name: string): string {
+  return name
+    .trim()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+}
+
+function hasRecordedAttempts(player: Player): boolean {
+  return player.stats.some((stat) => stat.attempts > 0 || stat.makes > 0)
 }
 
 export function loadPlayers(): Player[] {
@@ -181,18 +183,22 @@ export function loadPlayers(): Player[] {
   const players = [...byId.values()].map((player) =>
     withShootingSessionStats(player, sessions),
   )
-  const identitiesWithStats = new Set(
-    players.filter((player) => player.stats.length > 0).map(playerIdentity),
+  const namesWithStats = new Set(
+    players
+      .filter(hasRecordedAttempts)
+      .map((player) => normalizedName(player.name)),
   )
   return players
     .filter(
-      (player) => player.stats.length > 0 || !identitiesWithStats.has(playerIdentity(player)),
+      (player) =>
+        hasRecordedAttempts(player) ||
+        !namesWithStats.has(normalizedName(player.name)),
     )
     .map(withStoredAvatar)
     .sort((a, b) => {
-    const diff = accuracyPercent(b) - accuracyPercent(a)
-    if (diff !== 0) return diff
-    return a.name.localeCompare(b.name, 'es')
+      const diff = accuracyPercent(b) - accuracyPercent(a)
+      if (diff !== 0) return diff
+      return a.name.localeCompare(b.name, 'es')
     })
 }
 
