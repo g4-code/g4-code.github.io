@@ -1,0 +1,42 @@
+[
+  {
+    "id": "diego-luna",
+    "name": "Diego Luna",
+    "nickname": "Arco",
+    "age": 31,
+    "avatarUrl": null,
+    "stats": { "attempts": 50, "makes": 14 }
+  },
+  {
+    "id": "mateo-rios",
+    "name": "Mateo Ríos",
+    "nickname": "Sol",
+    "age": 28,
+    "avatarUrl": null,
+    "stats": { "attempts": 42, "makes": 19 }
+  },
+  {
+    "id": "andres-vega",
+    "name": "Andrés Vega",
+    "nickname": "Triples",
+    "age": 24,
+    "avatarUrl": null,
+    "stats": { "attempts": 60, "makes": 18 }
+  },
+  {
+    "id": "camila-ortiz",
+    "name": "Camila Ortiz",
+    "nickname": "Canasta",
+    "age": 22,
+    "avatarUrl": null,
+    "stats": { "attempts": 36, "makes": 21 }
+  },
+  {
+    "id": "valeria-cruz",
+    "name": "Valeria Cruz",
+    "nickname": "Quinto",
+    "age": 19,
+    "avatarUrl": null,
+    "stats": { "attempts": 28, "makes": 16 }
+  }
+]
