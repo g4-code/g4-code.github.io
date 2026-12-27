@@ -93,7 +93,6 @@ function RegistroForm() {
       name: name.trim(),
       nickname: nickname.trim(),
       age: Number(age),
-      type: 'player',
       avatarUrl: null,
       stats: { attempts: 0, makes: 0 },
     }

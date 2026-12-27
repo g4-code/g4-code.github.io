@@ -8,6 +8,7 @@ import type { Player } from '@/types/player.ts'
  * Load = JSON seed + localStorage extras, deduped by id (the local record wins).
  */
 export const EXTRA_PLAYERS_KEY = 'ligabb_players_extra'
+export const REMOVED_PLAYERS_KEY = 'ligabb_players_removed'
 
 /** Accuracy at or above this percent uses the accent color. */
 export const ACCURACY_ACCENT_THRESHOLD = 40
@@ -41,7 +42,6 @@ function isPlayer(value: unknown): value is Player {
     typeof record.name === 'string' &&
     typeof record.nickname === 'string' &&
     typeof record.age === 'number' &&
-    (record.type === undefined || record.type === 'admin' || record.type === 'player') &&
     (record.avatarUrl === null || typeof record.avatarUrl === 'string') &&
     typeof statsRecord.attempts === 'number' &&
     typeof statsRecord.makes === 'number'
@@ -54,10 +54,7 @@ export function loadExtraPlayers(): Player[] {
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(isPlayer).map((player) => ({
-      ...player,
-      type: player.type ?? 'player',
-    }))
+    return parsed.filter(isPlayer)
   } catch {
     return []
   }
@@ -69,6 +66,25 @@ export function saveExtraPlayer(player: Player): void {
   localStorage.setItem(EXTRA_PLAYERS_KEY, JSON.stringify(extras))
 }
 
+export function removePlayer(playerId: string): void {
+  const removed = new Set(loadRemovedPlayerIds())
+  removed.add(playerId)
+  localStorage.setItem(REMOVED_PLAYERS_KEY, JSON.stringify([...removed]))
+}
+
+function loadRemovedPlayerIds(): string[] {
+  try {
+    const raw = localStorage.getItem(REMOVED_PLAYERS_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
 function withStoredAvatar(player: Player): Player {
   const stored = loadAvatar(player.id)
   if (!stored) return player
@@ -77,11 +93,12 @@ function withStoredAvatar(player: Player): Player {
 
 export function loadPlayers(): Player[] {
   const byId = new Map<string, Player>()
+  const removedIds = new Set(loadRemovedPlayerIds())
   for (const player of (seedPlayers as unknown[]).filter(isPlayer)) {
-    byId.set(player.id, player)
+    if (!removedIds.has(player.id)) byId.set(player.id, player)
   }
   for (const player of loadExtraPlayers()) {
-    byId.set(player.id, player)
+    if (!removedIds.has(player.id)) byId.set(player.id, player)
   }
 
   return [...byId.values()].map(withStoredAvatar).sort((a, b) => {

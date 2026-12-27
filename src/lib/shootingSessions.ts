@@ -1,0 +1,77 @@
+export const SHOOTING_SESSIONS_KEY = 'ligabb_shooting_sessions'
+
+export type AttemptCount = 25 | 50 | 100
+
+export type PlayerSessionResult = {
+  makes: number
+  pending: boolean
+}
+
+export type ShootingSession = {
+  date: string
+  attempts: AttemptCount
+  results: Record<string, PlayerSessionResult>
+}
+
+function isShootingSession(value: unknown): value is ShootingSession {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Record<string, unknown>
+  if (
+    typeof record.date !== 'string' ||
+    (record.attempts !== 25 && record.attempts !== 50 && record.attempts !== 100) ||
+    typeof record.results !== 'object' ||
+    record.results === null ||
+    Array.isArray(record.results)
+  ) {
+    return false
+  }
+
+  return Object.values(record.results).every((result) => {
+    if (typeof result !== 'object' || result === null) return false
+    const entry = result as Record<string, unknown>
+    return Number.isInteger(entry.makes) && typeof entry.pending === 'boolean'
+  })
+}
+
+export function loadShootingSessions(): ShootingSession[] {
+  try {
+    const raw = localStorage.getItem(SHOOTING_SESSIONS_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter(isShootingSession) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveShootingSession(session: ShootingSession): void {
+  const sessions = loadShootingSessions().filter((item) => item.date !== session.date)
+  sessions.push(session)
+  localStorage.setItem(SHOOTING_SESSIONS_KEY, JSON.stringify(sessions))
+}
+
+export function pendingShootsForPlayer(
+  playerId: string,
+  sessions: ShootingSession[],
+): number {
+  return (
+    sessions.filter((session) => session.results[playerId]?.pending).length * 50
+  )
+}
+
+export function sessionTotalsForPlayer(
+  playerId: string,
+  sessions: ShootingSession[],
+): { attempts: number; makes: number } {
+  return sessions.reduce(
+    (totals, session) => {
+      const result = session.results[playerId]
+      if (result && !result.pending) {
+        totals.attempts += session.attempts
+        totals.makes += result.makes
+      }
+      return totals
+    },
+    { attempts: 0, makes: 0 },
+  )
+}
