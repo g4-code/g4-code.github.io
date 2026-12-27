@@ -4,7 +4,6 @@
     "name": "Diego Luna",
     "nickname": "Arco",
     "age": 31,
-    "type": "admin",
     "avatarUrl": null,
     "stats": { "attempts": 50, "makes": 14 }
   },
@@ -13,7 +12,6 @@
     "name": "Mateo Ríos",
     "nickname": "Sol",
     "age": 28,
-    "type": "admin",
     "avatarUrl": null,
     "stats": { "attempts": 42, "makes": 19 }
   },
@@ -22,7 +20,6 @@
     "name": "Andrés Vega",
     "nickname": "Triples",
     "age": 24,
-    "type": "admin",
     "avatarUrl": null,
     "stats": { "attempts": 60, "makes": 18 }
   },
@@ -31,7 +28,6 @@
     "name": "Camila Ortiz",
     "nickname": "Canasta",
     "age": 22,
-    "type": "admin",
     "avatarUrl": null,
     "stats": { "attempts": 36, "makes": 21 }
   },
@@ -40,7 +36,6 @@
     "name": "Valeria Cruz",
     "nickname": "Quinto",
     "age": 19,
-    "type": "admin",
     "avatarUrl": null,
     "stats": { "attempts": 28, "makes": 16 }
   }

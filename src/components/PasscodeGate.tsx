@@ -5,7 +5,15 @@ import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
 import { unlockWithPasscode } from '@/lib/auth.ts'
 
-export function PasscodeGate({ onUnlocked }: { onUnlocked: () => void }) {
+export function PasscodeGate({
+  onUnlocked,
+  title = 'Liga de tiros triples Quinto Sol',
+  description = 'Ingresa el código para ver la liga.',
+}: {
+  onUnlocked: () => void
+  title?: string
+  description?: string
+}) {
   const [code, setCode] = useState('')
   const [error, setError] = useState(false)
 
@@ -22,10 +30,8 @@ export function PasscodeGate({ onUnlocked }: { onUnlocked: () => void }) {
     <div className="flex min-h-svh items-center justify-center bg-[#0a0a0a] px-4 py-10">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <h1 className="text-xl font-medium leading-snug text-zinc-50">
-            Liga de tiros triples Quinto Sol
-          </h1>
-          <CardDescription>Ingresa el código para ver la liga.</CardDescription>
+          <h1 className="text-xl font-medium leading-snug text-zinc-50">{title}</h1>
+          <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent className="pt-2">
           <form className="space-y-4" noValidate onSubmit={onSubmit}>
